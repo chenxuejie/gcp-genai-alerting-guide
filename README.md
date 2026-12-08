@@ -54,7 +54,7 @@ GCP Billing Budgets 原生周期支持按月（Monthly）、按季（Quarterly�
 ### 2.1 开启每日异常费用检测（Cost Anomaly Detection，必开）
 
 1. 登录 Google Cloud Console，进入左侧导航 **Billing（结算）**，选择目标结算账号 `<BILLING_ACCOUNT_ID>`。
-2. 在左侧菜单进入 **Cost optimization → Anomalies（异常）**。
+2. 在左侧菜单进入 **Cost control → Anomalies（异常）**（旧版界面位于 Cost optimization 下）。
 3. 点击右上角 **Manage anomaly alerts（管理异常告警）**，配置规则：
    - **Scope（监控范围）**：勾选目标项目 `<PROJECT_ID>`（也可覆盖同结算账号下的全部核心 AI 项目）。
    - **Threshold（异常阈值）**：建议同时设置绝对偏差与相对偏差；例如针对中小流量项目设 **绝对偏差 > $200/天** 且/或 **相对偏差 > 50%**，大流量项目可按日常日均消费的 30%–50% 调整。
@@ -63,7 +63,7 @@ GCP Billing Budgets 原生周期支持按月（Monthly）、按季（Quarterly�
 
 ### 2.2 配置项目级月度 Budget 阈值告警（含实际与预测）
 
-1. 进入 **Billing → Budgets & alerts（预算和提醒）**，点击 **+ CREATE BUDGET**。
+1. 进入 **Billing → Cost control → Budgets & caps（预算和上限，旧版称 Budgets & alerts）**，点击 **+ CREATE BUDGET**。
 2. **Name**：按 `<project-id>-ai-monthly-budget` 规范命名（例如 `my-genai-project-ai-monthly-budget`）。
 3. **Scope（范围）**：Time range 选择 **Monthly**；Projects 勾选目标 `<PROJECT_ID>`；Services 勾选 **Vertex AI** 与 **Gemini API**（或保留 **All services** 覆盖全项目）。
 4. **Amount（预算金额）**：选择 **Specified amount**，填入该项目月度预期预算上限（例如示例值 `$3,000`）。
