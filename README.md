@@ -271,19 +271,17 @@ chmod +x scripts/deploy_alerts.sh
 
 ## 5. 通知渠道对接与通用上线验收清单
 
-### 5.1 配置 Notification Channels（邮件 / 飞书 / 企业微信 / Slack）
+### 5.1 配置 Notification Channels（邮件）
 
 1. 进入 **Monitoring → Alerting → Edit notification channels**。
-2. 建议同时配置至少两条独立渠道，避免单点漏报：
-   - **Email**：点击 **Add New**，填写研发 On-call 邮件组、项目 Owner 与 FinOps 邮箱。
-   - **Webhooks / Pub/Sub**：Webhook 需填写公网可达 Endpoint，点击 **Test Connection** 验证连通性；若目标为内网地址或飞书/企微/Slack 自定义卡片，点击 **Pub/Sub → Add New** 绑定 Topic（需确保 Monitoring Service Agent `service-<PROJECT_NUMBER>@gcp-sa-monitoring-notification.iam.gserviceaccount.com` 拥有该 Topic 的 `Pub/Sub Publisher` 权限），再由轻量 Cloud Run 订阅转发。
+2. 找到 **Email** 区域，点击右侧 **Add New**，填写研发 On-call 邮件组、项目 Owner 与 FinOps 负责人邮箱并点击 **Save**（建议至少配置 2 个独立邮箱或邮件组，避免单点漏报）。
 
 ![Cloud Monitoring Notification channels 配置入口](images/05-monitoring-notification-channels.png)
-*图 5：在 Observability / Monitoring → Detect → Alerting → Edit notification channels 中点击对应渠道右侧的 Add New。*
+*图 5：在 Observability / Monitoring → Detect → Alerting → Edit notification channels 中点击 Email 右侧的 Add New。*
 
 ### 5.2 通用上线验收清单
 
-- [ ] **渠道连通性验证**：在 Notification Channels 页面点击 **Test Connection**（Webhook）或发送测试通知，确认邮件与值班群机器人均成功收到测试告警。
+- [ ] **渠道连通性验证**：在 Notification Channels 页面确认目标 Email 渠道已生效，并在测试策略触发后确认所有收件邮箱均成功收到告警邮件。
 - [ ] **历史异常回放验证**：在 **Monitoring → Metrics Explorer** 粘贴 3.2 节 PromQL，拉取过去 7 天或历史异常时间窗口，确认曲线能清晰还原调用峰值。
 - [ ] **策略触发演练**：在策略预览视图（Policy preview）中确认阈值线与单位（尤其确认 TTFT 阈值为 `3000` ms）；必要时在测试项目临时调低阈值并发送测试请求，验证告警触发与恢复全链路。
 - [ ] **旧通道残留清理确认**：业务从 AI Studio 迁移至 Vertex AI 后，核查代码库与定时任务中是否仍有指向 `generativelanguage.googleapis.com` 的脚本，确保旧通道费用彻底归零。
