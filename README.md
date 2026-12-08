@@ -62,6 +62,12 @@ GCP Billing Budgets 原生周期支持按月（Monthly）、按季（Quarterly�
      - **Pub/Sub**：连接 **Pub/Sub Topic** 对接飞书、企业微信或 Slack 值班机器人（如组织开启了 `iam.allowedPolicyMemberDomains` 限制，需为托管该 Topic 的项目配置豁免，否则 Billing 无法投递消息）。
 4. 点击 **Save** 保存生效。
 
+![Billing Cost control -> Anomalies 入口与 Manage anomalies 按钮](images/01-billing-anomalies-menu.png)
+*图 1：在 Billing 左侧导航进入 Cost control → Anomalies，点击标题旁的 Manage anomalies 按钮。*
+
+![Manage anomalies 阈值配置界面](images/02-manage-anomalies-thresholds.png)
+*图 2：取消勾选 Use auto-generated thresholds 后，即可手动填写 Cost impact 与 Deviation %（两条阈值需同时满足）。*
+
 ### 2.2 配置项目级月度 Budget 阈值告警（含实际与预测）
 
 1. 进入 **Billing → Cost control → Budgets & caps（预算和上限，旧版称 Budgets & alerts）**，点击 **Create budget**。
@@ -81,6 +87,9 @@ GCP Billing Budgets 原生周期支持按月（Monthly）、按季（Quarterly�
 
 6. **Manage notifications（通知设置）**：勾选 **Email alerts to billing admins and users**，勾选 **Link Monitoring email notification channels to this budget** 关联第 5 节创建的研发值班渠道（单个 Budget 最多绑定 5 个 Email 渠道），并按需勾选 **Connect a Pub/Sub topic to this budget** 推送至内部群机器人或自动化止血脚本。
 7. 点击 **Finish** 完成创建。
+
+![Create Budget Define 步骤：选择 Alerts only](images/03-create-budget-define.png)
+*图 3：在 Cost control → Budgets & caps 创建预算时，第 1 步 Define 务必选择 Alerts only，避免误选 Spend cap enforcement 导致自动停服。*
 
 ### 2.3 （可选）严格“单日固定美元上限”精准告警
 
@@ -152,6 +161,9 @@ LIMIT 20;
 #### 方式二：PromQL 一键配置（推荐，JSON 模板见 [`policies/policy_a_explicit_cache_spike_promql.json`](policies/policy_a_explicit_cache_spike_promql.json)）
 
 在 **Create alerting policy** 页面左上方 **Policy configuration mode** 下将单选框从 `Builder` 切换为 **`PromQL`**，粘贴以下完整表达式（Evaluation interval 设 `1m`，Duration 设 `0m`）：
+
+![Cloud Monitoring Create alerting policy：Builder 与 PromQL 切换入口](images/04-monitoring-create-policy.png)
+*图 4：Create alerting policy 页面左上方的 Policy configuration mode（Builder / PromQL 切换）与 Select a metric 入口。*
 
 ```promql
 sum by (service, method) (
@@ -265,6 +277,9 @@ chmod +x scripts/deploy_alerts.sh
 2. 建议同时配置至少两条独立渠道，避免单点漏报：
    - **Email**：点击 **Add New**，填写研发 On-call 邮件组、项目 Owner 与 FinOps 邮箱。
    - **Webhooks / Pub/Sub**：Webhook 需填写公网可达 Endpoint，点击 **Test Connection** 验证连通性；若目标为内网地址或飞书/企微/Slack 自定义卡片，点击 **Pub/Sub → Add New** 绑定 Topic（需确保 Monitoring Service Agent `service-<PROJECT_NUMBER>@gcp-sa-monitoring-notification.iam.gserviceaccount.com` 拥有该 Topic 的 `Pub/Sub Publisher` 权限），再由轻量 Cloud Run 订阅转发。
+
+![Cloud Monitoring Notification channels 配置入口](images/05-monitoring-notification-channels.png)
+*图 5：在 Observability / Monitoring → Detect → Alerting → Edit notification channels 中点击对应渠道右侧的 Add New。*
 
 ### 5.2 通用上线验收清单
 
