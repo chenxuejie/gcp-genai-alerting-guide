@@ -70,13 +70,13 @@ GCP Billing Budgets 原生周期支持按月（Monthly）、按季（Quarterly�
 
 ### 2.2 配置项目级月度 Budget 阈值告警（含实际与预测）
 
-1. 进入 **Billing → Cost control → Budgets & caps（预算和上限，旧版称 Budgets & alerts）**，点击 **Create budget**。
+1. 进入 **Billing → Cost control → Budgets & caps（预算和上限，旧版称 Budgets & alerts）**，点击顶部的 **+ Create new**（打开 `Create Budget` 向导）。
 2. **1. Define（定义）**：
    - **Budget type**：生产 AI 业务务必选择 **Alerts only (available to all services)**（仅告警不停服；切勿误选 **Spend cap enforcement**，后者在达到 100% 时会自动暂停受支持的服务）。
    - **Name**：按 `<project-id>-ai-monthly-budget` 规范命名（例如 `my-genai-project-ai-monthly-budget`），点击 **Next**。
-3. **Scope（范围）**：Time range 选择 **Monthly**；Projects 勾选目标 `<PROJECT_ID>`；Services 勾选 **Vertex AI** 与 **Gemini API**（或保留 **All services** 覆盖全项目）。
-4. **Amount（预算金额）**：选择 **Specified amount**，填入该项目月度预期预算上限（例如示例值 `$3,000`）。
-5. **Actions（触发阈值规则）**：推荐同时配置 Actual（实际花费）与 Forecasted（预测花费）：
+3. **2. Scope（范围）**：Time range 选择 **Monthly**；Projects 勾选目标 `<PROJECT_ID>`；Services 取消 `All services` 后勾选 **Vertex AI**（`services/C7E2-9256-1C43`）与 **Gemini API**（或保留 **All services** 覆盖全项目）。
+4. **3. Amount（预算金额）**：选择 **Specified amount**，填入该项目月度预期预算上限（例如示例值 `$3,000`）。
+5. **4. Actions（触发阈值规则）**：系统默认预填 `50%`、`90%`、`100%`（Actual）；生产环境推荐同时配置 Actual（实际花费）与 Forecasted（预测花费）：
 
 | 阈值比例 | 触发类型 | 预警作用 |
 | :--- | :--- | :--- |
@@ -85,7 +85,7 @@ GCP Billing Budgets 原生周期支持按月（Monthly）、按季（Quarterly�
 | **80%** | Actual & Forecasted | 实际接近上限，或按当前斜率预测月底将超支时提前预警 |
 | **100%** | Actual & Forecasted | 达到或预测突破月度总预算，立即升级处理 |
 
-6. **Manage notifications（通知设置）**：勾选 **Email alerts to billing admins and users**，勾选 **Link Monitoring email notification channels to this budget** 关联第 5 节创建的研发值班渠道（单个 Budget 最多绑定 5 个 Email 渠道），并按需勾选 **Connect a Pub/Sub topic to this budget** 推送至内部群机器人或自动化止血脚本。
+6. **Manage notifications（通知设置）**：勾选 **Email alerts to billing admins and users**；如需发给研发/运维邮箱，勾选 **Link Monitoring email notification channels to this budget**，先点击 **Select a project** 选择创建了 Email 渠道的项目，再在 **Notification Channels** 下拉框中勾选第 5 节创建的 Email 渠道（单个 Budget 最多绑定 5 个 Email 渠道）；按需勾选 **Connect a Pub/Sub topic to this budget** 对接自动化止血脚本。
 7. 点击 **Finish** 完成创建。
 
 ![Create Budget Define 步骤：选择 Alerts only](images/03-create-budget-define.png)
