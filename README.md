@@ -53,18 +53,21 @@ GCP Billing Budgets 原生周期支持按月（Monthly）、按季（Quarterly�
 
 ### 2.1 开启每日异常费用检测（Cost Anomaly Detection，必开）
 
-1. 登录 Google Cloud Console，进入左侧导航 **Billing（结算）**，选择目标结算账号 `<BILLING_ACCOUNT_ID>`。
+1. 登录 Google Cloud Console（需 **Billing Account Administrator** `roles/billing.admin` 权限），进入左侧导航 **Billing（结算）**，选择目标结算账号 `<BILLING_ACCOUNT_ID>`。
 2. 在左侧菜单进入 **Cost control → Anomalies（异常）**（旧版界面位于 Cost optimization 下）。
-3. 点击右上角 **Manage anomaly alerts（管理异常告警）**，配置规则：
-   - **Scope（监控范围）**：勾选目标项目 `<PROJECT_ID>`（也可覆盖同结算账号下的全部核心 AI 项目）。
-   - **Threshold（异常阈值）**：建议同时设置绝对偏差与相对偏差；例如针对中小流量项目设 **绝对偏差 > $200/天** 且/或 **相对偏差 > 50%**，大流量项目可按日常日均消费的 30%–50% 调整。
-   - **Notifications（通知方式）**：勾选 **Email**（填写研发负责人、SRE 与 FinOps 邮件组），并建议关联 **Pub/Sub Topic** 对接飞书、企业微信或 Slack 值班机器人。
+3. 点击右上角 **Manage anomalies**（齿轮图标），配置全局异常阈值与通知规则：
+   - **Thresholds（异常阈值）**：设置 **Cost impact（绝对偏差金额）** 与 **Deviation percentage（相对偏差比例）**，例如中小流量账号设 **Cost impact > $200** 且 **Deviation percentage > 50%**（注：自定义阈值作用于标准项目级异常，AI 早期异常由系统动态基线判定；可在 Anomalies 看板按项目筛选查看）。
+   - **Notifications（通知方式）**：
+     - **Email**：勾选接收角色（Billing admins、Essential contacts 或 Project owners），并选择单条即时发送或每日汇总。
+     - **Pub/Sub**：连接 **Pub/Sub Topic** 对接飞书、企业微信或 Slack 值班机器人（如组织开启了 `iam.allowedPolicyMemberDomains` 限制，需为托管该 Topic 的项目配置豁免，否则 Billing 无法投递消息）。
 4. 点击 **Save** 保存生效。
 
 ### 2.2 配置项目级月度 Budget 阈值告警（含实际与预测）
 
-1. 进入 **Billing → Cost control → Budgets & caps（预算和上限，旧版称 Budgets & alerts）**，点击 **+ CREATE BUDGET**。
-2. **Name**：按 `<project-id>-ai-monthly-budget` 规范命名（例如 `my-genai-project-ai-monthly-budget`）。
+1. 进入 **Billing → Cost control → Budgets & caps（预算和上限，旧版称 Budgets & alerts）**，点击 **Create budget**。
+2. **Define（定义）**：
+   - **Name**：按 `<project-id>-ai-monthly-budget` 规范命名（例如 `my-genai-project-ai-monthly-budget`）。
+   - **Budget type**：生产 AI 业务务必选择 **Alerts only**（仅告警不停服；切勿误选 **Spend cap**，后者在达到 100% 时会自动暂停受支持的服务）。
 3. **Scope（范围）**：Time range 选择 **Monthly**；Projects 勾选目标 `<PROJECT_ID>`；Services 勾选 **Vertex AI** 与 **Gemini API**（或保留 **All services** 覆盖全项目）。
 4. **Amount（预算金额）**：选择 **Specified amount**，填入该项目月度预期预算上限（例如示例值 `$3,000`）。
 5. **Actions（触发阈值规则）**：推荐同时配置 Actual（实际花费）与 Forecasted（预测花费）：
@@ -76,8 +79,8 @@ GCP Billing Budgets 原生周期支持按月（Monthly）、按季（Quarterly�
 | **80%** | Actual & Forecasted | 实际接近上限，或按当前斜率预测月底将超支时提前预警 |
 | **100%** | Actual & Forecasted | 达到或预测突破月度总预算，立即升级处理 |
 
-6. **Manage notifications（通知设置）**：勾选 **Email alerts to billing admins and users**，勾选 **Link Monitoring email notification channels** 关联第 5 节创建的研发值班渠道，并按需勾选 **Connect a Pub/Sub topic to this budget** 推送至内部群机器人或自动化止血脚本。
-7. 点击 **FINISH** 完成创建。
+6. **Manage notifications（通知设置）**：勾选 **Email alerts to billing admins and users**，勾选 **Link Monitoring email notification channels to this budget** 关联第 5 节创建的研发值班渠道（单个 Budget 最多绑定 5 个 Email 渠道），并按需勾选 **Connect a Pub/Sub topic to this budget** 推送至内部群机器人或自动化止血脚本。
+7. 点击 **Finish** 完成创建。
 
 ### 2.3 （可选）严格“单日固定美元上限”精准告警
 
@@ -259,11 +262,13 @@ chmod +x scripts/deploy_alerts.sh
 ### 5.1 配置 Notification Channels（邮件 / 飞书 / 企业微信 / Slack）
 
 1. 进入 **Monitoring → Alerting → Edit notification channels**。
-2. 建议同时配置至少两条独立渠道（Email + Webhook / Pub/Sub → 轻量 Cloud Run 转发至群机器人），避免单点漏报。
+2. 建议同时配置至少两条独立渠道，避免单点漏报：
+   - **Email**：点击 **Add New**，填写研发 On-call 邮件组、项目 Owner 与 FinOps 邮箱。
+   - **Webhooks / Pub/Sub**：Webhook 需填写公网可达 Endpoint，点击 **Test Connection** 验证连通性；若目标为内网地址或飞书/企微/Slack 自定义卡片，点击 **Pub/Sub → Add New** 绑定 Topic（需确保 Monitoring Service Agent `service-<PROJECT_NUMBER>@gcp-sa-monitoring-notification.iam.gserviceaccount.com` 拥有该 Topic 的 `Pub/Sub Publisher` 权限），再由轻量 Cloud Run 订阅转发。
 
 ### 5.2 通用上线验收清单
 
-- [ ] **渠道连通性验证**：在 Notification Channels 页面点击 **Test**，确认邮件与值班群机器人均成功收到测试告警。
+- [ ] **渠道连通性验证**：在 Notification Channels 页面点击 **Test Connection**（Webhook）或发送测试通知，确认邮件与值班群机器人均成功收到测试告警。
 - [ ] **历史异常回放验证**：在 **Monitoring → Metrics Explorer** 粘贴 3.2 节 PromQL，拉取过去 7 天或历史异常时间窗口，确认曲线能清晰还原调用峰值。
 - [ ] **策略触发演练**：在策略预览视图（Policy preview）中确认阈值线与单位（尤其确认 TTFT 阈值为 `3000` ms）；必要时在测试项目临时调低阈值并发送测试请求，验证告警触发与恢复全链路。
 - [ ] **旧通道残留清理确认**：业务从 AI Studio 迁移至 Vertex AI 后，核查代码库与定时任务中是否仍有指向 `generativelanguage.googleapis.com` 的脚本，确保旧通道费用彻底归零。
