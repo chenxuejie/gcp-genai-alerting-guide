@@ -177,6 +177,9 @@ sum by (service, method) (
 ) > 100
 ```
 
+![策略 A 配置生效详情页：阈值线 100 与 JSON 导出入口](images/06-policy-a-details.png)
+*图 5：策略 A 创建完成后的 Policy details 预览界面，可确认 Enabled 状态、阈值线（100）并一键导出 JSON 模板复用。*
+
 ### 3.3 示例策略 B：“续期次数 > 推理次数”反模式告警（专抓死循环续命）
 
 监控过去 1 小时内 `UpdateCachedContent` 与推理总次数的比值：当比值超过 **50%** 且续期次数超过 **100 次**时立即触发告警（JSON 模板见 [`policies/policy_b_cache_update_inference_ratio_promql.json`](policies/policy_b_cache_update_inference_ratio_promql.json)）。
@@ -234,6 +237,9 @@ sum(
 
 > **单位提醒**：`first_token_latencies` 的底层单位为**毫秒（`ms`）**，在阈值输入框中应填写 **`3000`**（代表 3 秒），切勿误填 `3` 导致 3ms 误报。
 
+![策略 C3 TTFT P95 > 3000ms 详情页](images/07-policy-c3-ttft-details.png)
+*图 6：策略 C3（TTFT P95 劣化告警）生效后的详情页，确认 Threshold value 为 3000 ms、Retest window 为 5 min。*
+
 ### 3.5 CLI 一键批量部署
 
 使用仓库内置脚本 [`scripts/deploy_alerts.sh`](scripts/deploy_alerts.sh) 可一键将全部 5 条策略部署到任意 GCP 项目：
@@ -276,13 +282,16 @@ chmod +x scripts/deploy_alerts.sh
 1. 进入 **Monitoring → Alerting → Edit notification channels**。
 2. 找到 **Email** 区域，点击右侧 **Add New**，填写研发 On-call 邮件组、项目 Owner 与 FinOps 负责人邮箱并点击 **Save**（建议至少配置 2 个独立邮箱或邮件组，避免单点漏报）。
 
-![Cloud Monitoring Notification channels 配置入口](images/05-monitoring-notification-channels.png)
-*图 5：在 Observability / Monitoring → Detect → Alerting → Edit notification channels 中点击 Email 右侧的 Add New。*
+![Cloud Monitoring Notification channels Email 配置入口](images/05-monitoring-notification-channels.png)
+*图 7：在 Observability / Monitoring → Detect → Alerting → Edit notification channels 中滚动至 Email 区域，点击右侧 Add New。*
 
 ### 5.2 通用上线验收清单
 
 - [ ] **渠道连通性验证**：在 Notification Channels 页面确认目标 Email 渠道已生效，并在测试策略触发后确认所有收件邮箱均成功收到告警邮件。
-- [ ] **历史异常回放验证**：在 **Monitoring → Metrics Explorer** 粘贴 3.2 节 PromQL，拉取过去 7 天或历史异常时间窗口，确认曲线能清晰还原调用峰值。
+- [ ] **历史异常回放验证**：在 **Monitoring → Explore → Metrics explorer** 点击右侧 **`<> PromQL`** 粘贴 3.2 节表达式，拉取过去 7 天或历史异常时间窗口，确认曲线能清晰还原调用峰值。
+
+![Metrics explorer PromQL 历史回放验证界面](images/08-metrics-explorer-promql.png)
+*图 8：在 Monitoring → Explore → Metrics explorer 中选择时间范围并点击右侧 <> PromQL 按钮，粘贴表达式回放历史调用曲线。*
 - [ ] **策略触发演练**：在策略预览视图（Policy preview）中确认阈值线与单位（尤其确认 TTFT 阈值为 `3000` ms）；必要时在测试项目临时调低阈值并发送测试请求，验证告警触发与恢复全链路。
 - [ ] **旧通道残留清理确认**：业务从 AI Studio 迁移至 Vertex AI 后，核查代码库与定时任务中是否仍有指向 `generativelanguage.googleapis.com` 的脚本，确保旧通道费用彻底归零。
 - [ ] **Billing 预算与异常规则生效**：确认目标项目的 Cost Anomaly Detection 与 Monthly Budget 均已绑定正确的通知邮箱或 Pub/Sub 通道。
