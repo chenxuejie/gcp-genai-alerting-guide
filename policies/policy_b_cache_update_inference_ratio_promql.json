@@ -1,0 +1,19 @@
+{
+  "displayName": "[P1] Explicit Cache Update-to-Inference Ratio > 50%",
+  "combiner": "OR",
+  "enabled": true,
+  "documentation": {
+    "content": "Alerts when 1h UpdateCachedContent count exceeds 50% of GenerateContent/StreamGenerateContent count AND exceeds 100 calls. Uses `or vector(0)` inside `clamp_min` so zero-inference renewal loops still trigger.",
+    "mimeType": "text/markdown"
+  },
+  "conditions": [
+    {
+      "displayName": "UpdateCachedContent / Inference > 0.5 and > 100 in 1h",
+      "conditionPrometheusQueryLanguage": {
+        "query": "(\n  sum(\n    increase(\n      serviceruntime_googleapis_com:api_request_count{\n        monitored_resource=\"consumed_api\",\n        service=~\"aiplatform\\\\.googleapis\\\\.com|generativelanguage\\\\.googleapis\\\\.com\",\n        method=~\".*UpdateCachedContent$\"\n      }[1h]\n    )\n  )\n  /\n  clamp_min(\n    sum(\n      increase(\n        serviceruntime_googleapis_com:api_request_count{\n          monitored_resource=\"consumed_api\",\n          service=~\"aiplatform\\\\.googleapis\\\\.com|generativelanguage\\\\.googleapis\\\\.com\",\n          method=~\".*(GenerateContent|StreamGenerateContent)$\"\n        }[1h]\n      )\n    ) or vector(0),\n    1\n  )\n) > 0.5\nand\nsum(\n  increase(\n    serviceruntime_googleapis_com:api_request_count{\n      monitored_resource=\"consumed_api\",\n      service=~\"aiplatform\\\\.googleapis\\\\.com|generativelanguage\\\\.googleapis\\\\.com\",\n      method=~\".*UpdateCachedContent$\"\n    }[1h]\n  )\n) > 100",
+        "duration": "0s",
+        "evaluationInterval": "300s"
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "displayName": "[P1] Explicit Cache Create/Update Spike",
+  "combiner": "OR",
+  "enabled": true,
+  "documentation": {
+    "content": "Alerts when CreateCachedContent or UpdateCachedContent exceeds 100 calls in 5 minutes across Vertex AI or Gemini API.",
+    "mimeType": "text/markdown"
+  },
+  "conditions": [
+    {
+      "displayName": "Explicit Cache Create/Update > 100 in 5m (PromQL)",
+      "conditionPrometheusQueryLanguage": {
+        "query": "sum by (service, method) (\n  increase(\n    serviceruntime_googleapis_com:api_request_count{\n      monitored_resource=\"consumed_api\",\n      service=~\"aiplatform\\\\.googleapis\\\\.com|generativelanguage\\\\.googleapis\\\\.com\",\n      method=~\".*(CreateCachedContent|UpdateCachedContent)$\"\n    }[5m]\n  )\n) > 100",
+        "duration": "0s",
+        "evaluationInterval": "60s"
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "displayName": "[P2] Vertex AI Token Throughput Spike",
+  "combiner": "OR",
+  "enabled": true,
+  "documentation": {
+    "content": "Adjust thresholdValue to 3x your normal 5-minute token peak.",
+    "mimeType": "text/markdown"
+  },
+  "conditions": [
+    {
+      "displayName": "PublisherModel token_count > 10M in 5m",
+      "conditionThreshold": {
+        "filter": "resource.type = \"aiplatform.googleapis.com/PublisherModel\" AND metric.type = \"aiplatform.googleapis.com/publisher/online_serving/token_count\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_SUM",
+            "crossSeriesReducer": "REDUCE_SUM",
+            "groupByFields": ["resource.label.model_user_id", "metric.label.type"]
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 10000000,
+        "duration": "0s",
+        "trigger": { "count": 1 }
+      }
+    }
+  ]
+}
