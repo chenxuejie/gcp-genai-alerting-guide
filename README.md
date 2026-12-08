@@ -55,8 +55,8 @@ GCP Billing Budgets 原生周期支持按月（Monthly）、按季（Quarterly�
 
 1. 登录 Google Cloud Console（需 **Billing Account Administrator** `roles/billing.admin` 权限），进入左侧导航 **Billing（结算）**，选择目标结算账号 `<BILLING_ACCOUNT_ID>`。
 2. 在左侧菜单进入 **Cost control → Anomalies（异常）**（旧版界面位于 Cost optimization 下）。
-3. 点击右上角 **Manage anomalies**（齿轮图标），配置全局异常阈值与通知规则：
-   - **Thresholds（异常阈值）**：设置 **Cost impact（绝对偏差金额）** 与 **Deviation percentage（相对偏差比例）**，例如中小流量账号设 **Cost impact > $200** 且 **Deviation percentage > 50%**（注：自定义阈值作用于标准项目级异常，AI 早期异常由系统动态基线判定；可在 Anomalies 看板按项目筛选查看）。
+3. 点击页面标题旁的 **Manage anomalies**（齿轮图标），配置全局异常阈值与通知规则：
+   - **Project anomaly thresholds（项目级异常阈值）**：默认勾选 **Use auto-generated thresholds**（自适应阈值，无法手动修改）。如需自定义，**必须先取消勾选 `Use auto-generated thresholds`**，再填写 **Cost impact（绝对偏差）** 与 **Deviation %（相对偏差）**，例如设 **Cost impact = $200** 与 **Deviation % = 50%**（注意：两条阈值是 **AND 关系**，需同时满足才会触发；服务级早期异常在 **Service anomaly thresholds** 下由系统自动基于 Gross 估算费用检测，可在 **By service (Early signals)** 标签查看）。
    - **Notifications（通知方式）**：
      - **Email**：勾选接收角色（Billing admins、Essential contacts 或 Project owners），并选择单条即时发送或每日汇总。
      - **Pub/Sub**：连接 **Pub/Sub Topic** 对接飞书、企业微信或 Slack 值班机器人（如组织开启了 `iam.allowedPolicyMemberDomains` 限制，需为托管该 Topic 的项目配置豁免，否则 Billing 无法投递消息）。
@@ -65,9 +65,9 @@ GCP Billing Budgets 原生周期支持按月（Monthly）、按季（Quarterly�
 ### 2.2 配置项目级月度 Budget 阈值告警（含实际与预测）
 
 1. 进入 **Billing → Cost control → Budgets & caps（预算和上限，旧版称 Budgets & alerts）**，点击 **Create budget**。
-2. **Define（定义）**：
-   - **Name**：按 `<project-id>-ai-monthly-budget` 规范命名（例如 `my-genai-project-ai-monthly-budget`）。
-   - **Budget type**：生产 AI 业务务必选择 **Alerts only**（仅告警不停服；切勿误选 **Spend cap**，后者在达到 100% 时会自动暂停受支持的服务）。
+2. **1. Define（定义）**：
+   - **Budget type**：生产 AI 业务务必选择 **Alerts only (available to all services)**（仅告警不停服；切勿误选 **Spend cap enforcement**，后者在达到 100% 时会自动暂停受支持的服务）。
+   - **Name**：按 `<project-id>-ai-monthly-budget` 规范命名（例如 `my-genai-project-ai-monthly-budget`），点击 **Next**。
 3. **Scope（范围）**：Time range 选择 **Monthly**；Projects 勾选目标 `<PROJECT_ID>`；Services 勾选 **Vertex AI** 与 **Gemini API**（或保留 **All services** 覆盖全项目）。
 4. **Amount（预算金额）**：选择 **Specified amount**，填入该项目月度预期预算上限（例如示例值 `$3,000`）。
 5. **Actions（触发阈值规则）**：推荐同时配置 Actual（实际花费）与 Forecasted（预测花费）：
@@ -151,7 +151,7 @@ LIMIT 20;
 
 #### 方式二：PromQL 一键配置（推荐，JSON 模板见 [`policies/policy_a_explicit_cache_spike_promql.json`](policies/policy_a_explicit_cache_spike_promql.json)）
 
-Evaluation interval 设 `1m`，Duration 设 `0m`：
+在 **Create alerting policy** 页面左上方 **Policy configuration mode** 下将单选框从 `Builder` 切换为 **`PromQL`**，粘贴以下完整表达式（Evaluation interval 设 `1m`，Duration 设 `0m`）：
 
 ```promql
 sum by (service, method) (
