@@ -59,7 +59,7 @@ GCP Billing Budgets 原生周期支持按月（Monthly）、按季（Quarterly�
    - **Project anomaly thresholds（项目级异常阈值）**：默认勾选 **Use auto-generated thresholds**（自适应阈值，无法手动修改）。如需自定义，**必须先取消勾选 `Use auto-generated thresholds`**，再填写 **Cost impact（绝对偏差）** 与 **Deviation %（相对偏差）**，例如设 **Cost impact = $200** 与 **Deviation % = 50%**（注意：两条阈值是 **AND 关系**，需同时满足才会触发；服务级早期异常在 **Service anomaly thresholds** 下由系统自动基于 Gross 估算费用检测，可在 **By service (Early signals)** 标签查看）。
    - **Notifications（通知方式）**：
      - **Email**：勾选接收角色（Billing admins、Essential contacts 或 Project owners），并选择单条即时发送或每日汇总。
-     - **Pub/Sub**：连接 **Pub/Sub Topic** 对接飞书、企业微信或 Slack 值班机器人（如组织开启了 `iam.allowedPolicyMemberDomains` 限制，需为托管该 Topic 的项目配置豁免，否则 Billing 无法投递消息）。
+     - **Pub/Sub**：（可选）连接 **Pub/Sub Topic** 对接下游自动化处理程序（如组织开启了 `iam.allowedPolicyMemberDomains` 限制，需为托管该 Topic 的项目配置豁免，否则 Billing 无法投递消息）。
 4. 点击 **Save** 保存生效。
 
 ![Billing Cost control -> Anomalies 入口与 Manage anomalies 按钮](images/01-billing-anomalies-menu.png)
